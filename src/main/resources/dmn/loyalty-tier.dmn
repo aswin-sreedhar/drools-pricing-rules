@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"
+             id="loyalty-tier"
+             name="Loyalty Tier"
+             namespace="https://github.com/aswin-sreedhar/drools-pricing-rules/loyalty-tier">
+
+  <inputData id="annualSpend" name="Annual Spend">
+    <variable name="Annual Spend" typeRef="number"/>
+  </inputData>
+  <inputData id="ordersLastYear" name="Orders Last Year">
+    <variable name="Orders Last Year" typeRef="number"/>
+  </inputData>
+
+  <decision id="tier" name="Loyalty Tier">
+    <variable name="Loyalty Tier" typeRef="string"/>
+    <informationRequirement id="ir-spend">
+      <requiredInput href="#annualSpend"/>
+    </informationRequirement>
+    <informationRequirement id="ir-orders">
+      <requiredInput href="#ordersLastYear"/>
+    </informationRequirement>
+    <decisionTable id="tierTable" hitPolicy="FIRST">
+      <input id="in-spend" label="Annual Spend">
+        <inputExpression id="ie-spend" typeRef="number"><text>Annual Spend</text></inputExpression>
+      </input>
+      <input id="in-orders" label="Orders Last Year">
+        <inputExpression id="ie-orders" typeRef="number"><text>Orders Last Year</text></inputExpression>
+      </input>
+      <output id="out-tier" label="Loyalty Tier" typeRef="string">
+        <outputValues><text>"GOLD","SILVER","BRONZE"</text></outputValues>
+      </output>
+      <rule id="tier-gold">
+        <inputEntry><text>&gt;= 50000</text></inputEntry>
+        <inputEntry><text>&gt;= 10</text></inputEntry>
+        <outputEntry><text>"GOLD"</text></outputEntry>
+      </rule>
+      <rule id="tier-silver">
+        <inputEntry><text>&gt;= 20000</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <outputEntry><text>"SILVER"</text></outputEntry>
+      </rule>
+      <rule id="tier-silver-frequent">
+        <inputEntry><text>-</text></inputEntry>
+        <inputEntry><text>&gt;= 12</text></inputEntry>
+        <outputEntry><text>"SILVER"</text></outputEntry>
+      </rule>
+      <rule id="tier-bronze">
+        <inputEntry><text>-</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <outputEntry><text>"BRONZE"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

@@ -17,10 +17,13 @@ class PricingRulesTest {
         service = new PricingService();
     }
 
+    /** Picks spend and order counts that land in each tier of the loyalty DMN table. */
     private static Customer customer(String tier, boolean firstOrder) {
-        Customer c = new Customer("c-1", firstOrder);
-        c.setTier(tier);
-        return c;
+        return switch (tier) {
+            case "GOLD" -> new Customer("c-gold", firstOrder, "60000", 15);
+            case "SILVER" -> new Customer("c-silver", firstOrder, "25000", 4);
+            default -> new Customer("c-bronze", firstOrder, "1000", 1);
+        };
     }
 
     private static BigDecimal amount(String value) {

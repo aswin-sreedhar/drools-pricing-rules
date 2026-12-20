@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"
+             id="shipping-fee"
+             name="Shipping Fee"
+             namespace="https://github.com/aswin-sreedhar/drools-pricing-rules/shipping-fee">
+
+  <inputData id="region" name="Region">
+    <variable name="Region" typeRef="string"/>
+  </inputData>
+  <inputData id="orderTotal" name="Order Total">
+    <variable name="Order Total" typeRef="number"/>
+  </inputData>
+  <inputData id="loyaltyTier" name="Loyalty Tier">
+    <variable name="Loyalty Tier" typeRef="string"/>
+  </inputData>
+
+  <decision id="fee" name="Shipping Fee">
+    <variable name="Shipping Fee" typeRef="number"/>
+    <informationRequirement id="ir-region">
+      <requiredInput href="#region"/>
+    </informationRequirement>
+    <informationRequirement id="ir-total">
+      <requiredInput href="#orderTotal"/>
+    </informationRequirement>
+    <informationRequirement id="ir-tier">
+      <requiredInput href="#loyaltyTier"/>
+    </informationRequirement>
+    <decisionTable id="feeTable" hitPolicy="FIRST">
+      <input id="in-tier" label="Loyalty Tier">
+        <inputExpression id="ie-tier" typeRef="string"><text>Loyalty Tier</text></inputExpression>
+      </input>
+      <input id="in-region" label="Region">
+        <inputExpression id="ie-region" typeRef="string"><text>Region</text></inputExpression>
+      </input>
+      <input id="in-total" label="Order Total">
+        <inputExpression id="ie-total" typeRef="number"><text>Order Total</text></inputExpression>
+      </input>
+      <output id="out-fee" label="Shipping Fee" typeRef="number"/>
+      <rule id="fee-gold">
+        <inputEntry><text>"GOLD"</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <outputEntry><text>0</text></outputEntry>
+      </rule>
+      <rule id="fee-metro-free">
+        <inputEntry><text>-</text></inputEntry>
+        <inputEntry><text>"METRO"</text></inputEntry>
+        <inputEntry><text>&gt;= 999</text></inputEntry>
+        <outputEntry><text>0</text></outputEntry>
+      </rule>
+      <rule id="fee-metro">
+        <inputEntry><text>-</text></inputEntry>
+        <inputEntry><text>"METRO"</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <outputEntry><text>49</text></outputEntry>
+      </rule>
+      <rule id="fee-regional-free">
+        <inputEntry><text>-</text></inputEntry>
+        <inputEntry><text>"REGIONAL"</text></inputEntry>
+        <inputEntry><text>&gt;= 1999</text></inputEntry>
+        <outputEntry><text>0</text></outputEntry>
+      </rule>
+      <rule id="fee-regional">
+        <inputEntry><text>-</text></inputEntry>
+        <inputEntry><text>"REGIONAL"</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <outputEntry><text>79</text></outputEntry>
+      </rule>
+      <rule id="fee-other">
+        <inputEntry><text>-</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <outputEntry><text>149</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>
