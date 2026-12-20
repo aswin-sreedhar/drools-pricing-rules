@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+  <kbase name="pricing" packages="rules,dmn" default="true">
+    <ksession name="pricingSession" default="true"/>
+  </kbase>
+</kmodule>
