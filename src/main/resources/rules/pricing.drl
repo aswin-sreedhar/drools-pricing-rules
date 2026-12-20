@@ -1,0 +1,142 @@
+package rules;
+
+import io.github.aswinsreedhar.pricing.Cart;
+import io.github.aswinsreedhar.pricing.CartItem;
+import io.github.aswinsreedhar.pricing.Customer;
+import io.github.aswinsreedhar.pricing.Discount;
+import io.github.aswinsreedhar.pricing.Money;
+import io.github.aswinsreedhar.pricing.PriceSummary;
+import java.math.BigDecimal;
+
+// Rules run in agenda groups, in this order:
+//   line-discounts -> coupons -> loyalty -> totals
+// PricingService sets the focus.
+
+// ---------------------------------------------------------------------------
+// Line discounts: at most one per cart line.
+// Salience puts the bigger discount first. Once a line has a discount,
+// "not Discount( item == $item )" stops the smaller rule for that line.
+// ---------------------------------------------------------------------------
+
+rule "Accessories sale: 15% off accessories"
+    agenda-group "line-discounts"
+    salience 30
+when
+    $item : CartItem( category == "ACCESSORIES" )
+    not Discount( item == $item )
+then
+    insert( Discount.line("ACC15", "15% off accessories", $item,
+            Money.percentOf($item.getLineTotal(), 15)) );
+end
+
+rule "Bulk buy: 10% off a line of 5 or more"
+    agenda-group "line-discounts"
+    salience 20
+when
+    $item : CartItem( quantity >= 5 )
+    not Discount( item == $item )
+then
+    insert( Discount.line("BULK10", "10% off 5 or more of one item", $item,
+            Money.percentOf($item.getLineTotal(), 10)) );
+end
+
+// ---------------------------------------------------------------------------
+// Coupons: they do not stack.
+// All coupon rules share the activation group "one-coupon", so only one can
+// fire. Salience is worked out from the cart, so the coupon that saves the
+// most fires first and the others are cancelled.
+// ---------------------------------------------------------------------------
+
+rule "Coupon SAVE20: 20% off orders of 3000 or more"
+    agenda-group "coupons"
+    activation-group "one-coupon"
+    salience ( $sub.intValue() * 20 / 100 )
+when
+    $cart : Cart( couponCodes contains "SAVE20", $sub : subtotal, subtotal >= 3000 )
+then
+    insert( Discount.coupon("SAVE20", "20% off orders of 3000 or more",
+            Money.percentOf($sub, 20)) );
+end
+
+rule "Coupon FLAT250: 250 off orders of 1500 or more"
+    agenda-group "coupons"
+    activation-group "one-coupon"
+    salience 250
+when
+    $cart : Cart( couponCodes contains "FLAT250", subtotal >= 1500 )
+then
+    insert( Discount.coupon("FLAT250", "250 off orders of 1500 or more",
+            Money.of(250)) );
+end
+
+rule "Coupon WELCOME10: 10% off a first order"
+    agenda-group "coupons"
+    activation-group "one-coupon"
+    salience ( $sub.intValue() * 10 / 100 )
+when
+    $cart : Cart( couponCodes contains "WELCOME10", $sub : subtotal,
+                  customer.firstOrder == true )
+then
+    insert( Discount.coupon("WELCOME10", "10% off a first order",
+            Money.percentOf($sub, 10)) );
+end
+
+// ---------------------------------------------------------------------------
+// Loyalty: stacks with everything above.
+// ---------------------------------------------------------------------------
+
+rule "Gold members: 5% off"
+    agenda-group "loyalty"
+when
+    $cart : Cart( customer.tier == "GOLD", $sub : subtotal )
+then
+    insert( Discount.loyalty("GOLD5", "5% off for gold members", Money.percentOf($sub, 5)) );
+end
+
+rule "Silver members: 2% off"
+    agenda-group "loyalty"
+when
+    $cart : Cart( customer.tier == "SILVER", $sub : subtotal )
+then
+    insert( Discount.loyalty("SILVER2", "2% off for silver members", Money.percentOf($sub, 2)) );
+end
+
+// ---------------------------------------------------------------------------
+// Totals
+// ---------------------------------------------------------------------------
+
+rule "Collect discounts"
+    agenda-group "totals"
+    salience 100
+when
+    $summary : PriceSummary()
+    $d : Discount()
+then
+    $summary.getDiscounts().add( $d );
+end
+
+rule "Cap total discount at 30% of subtotal"
+    agenda-group "totals"
+    salience 50
+when
+    $cart : Cart( $sub : subtotal )
+    $summary : PriceSummary()
+    accumulate( Discount( $a : amount ); $total : sum( $a ) )
+then
+    BigDecimal total = Money.of( $total );
+    BigDecimal cap = Money.percentOf( $sub, 30 );
+    $summary.setSubtotal( $sub );
+    $summary.setDiscountTotal( total.min(cap) );
+    $summary.setCapped( total.compareTo(cap) > 0 );
+end
+
+rule "Note coupons that were not applied"
+    agenda-group "totals"
+when
+    $cart : Cart()
+    $code : String() from $cart.getCouponCodes()
+    not Discount( kind == Discount.Kind.COUPON, code == $code )
+    $summary : PriceSummary()
+then
+    $summary.addNote( "Coupon " + $code + " was not applied" );
+end
