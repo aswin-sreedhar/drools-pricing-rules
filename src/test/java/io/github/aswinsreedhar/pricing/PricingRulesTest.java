@@ -97,6 +97,25 @@ class PricingRulesTest {
     }
 
     @Test
+    void welcomeCouponOnlyAppliesOnFirstOrder() {
+        Cart first = new Cart(customer("BRONZE", true), "METRO")
+                .add(new CartItem("LAMP-1", "HOME", "1000", 1))
+                .coupon("WELCOME10");
+        Cart later = new Cart(customer("BRONZE", false), "METRO")
+                .add(new CartItem("LAMP-1", "HOME", "1000", 1))
+                .coupon("WELCOME10");
+
+        PriceSummary firstResult = service.price(first);
+        PriceSummary laterResult = service.price(later);
+
+        assertTrue(firstResult.hasDiscount("WELCOME10"));
+        assertEquals(amount("100"), firstResult.getDiscountTotal());
+        assertFalse(laterResult.hasDiscount("WELCOME10"));
+        assertEquals(amount("0"), laterResult.getDiscountTotal());
+        assertTrue(laterResult.getNotes().contains("Coupon WELCOME10 was not applied"));
+    }
+
+    @Test
     void couponBelowMinimumIsNoted() {
         Cart cart = new Cart(customer("BRONZE", false), "METRO")
                 .add(new CartItem("BOOK-1", "BOOKS", "500", 1))
